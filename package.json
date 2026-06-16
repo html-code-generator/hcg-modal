@@ -1,0 +1,59 @@
+{
+  "name": "hcg-modal",
+  "version": "1.0.0",
+  "description": "Lightweight, dependency-free JavaScript popup modal in vanilla JS - sizes, positions, animations, focus trap, scroll lock, stacking, and bring-your-own-box support.",
+  "keywords": [
+    "modal",
+    "popup",
+    "dialog",
+    "modal-dialog",
+    "popup-modal",
+    "javascript",
+    "vanilla-js",
+    "vanilla-javascript",
+    "no-dependencies",
+    "accessible",
+    "a11y",
+    "focus-trap",
+    "ui",
+    "lightweight"
+  ],
+  "homepage": "https://www.html-code-generator.com/javascript/modal-popup-library",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/html-code-generator/hcg-modal.git"
+  },
+  "bugs": {
+    "url": "https://github.com/html-code-generator/hcg-modal/issues"
+  },
+  "author": "HTML Code Generator (https://www.html-code-generator.com/)",
+  "license": "MIT",
+  "main": "hcg-modal.js",
+  "exports": {
+    ".": "./hcg-modal.js",
+    "./hcg-modal.js": "./hcg-modal.js",
+    "./hcg-modal.css": "./hcg-modal.css",
+    "./react": "./react/index.js"
+  },
+  "files": [
+    "hcg-modal.js",
+    "hcg-modal.css",
+    "react/HcgModal.jsx",
+    "react/index.js",
+    "react/README.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": [
+    "hcg-modal.js",
+    "*.css"
+  ],
+  "peerDependencies": {
+    "react": ">=16.8.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  }
+}

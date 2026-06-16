@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JavaScript Popup Modal Demo - Live Examples (Vanilla JS)</title>
+<meta name="description" content="Live demo of hcg-modal, a lightweight dependency-free JavaScript popup modal. Try sizes, positions, custom width, scroll modes, animations, timer, stacking, and bring-your-own-box examples.">
+<link rel="stylesheet" href="hcg-modal.css">
+<style>
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        max-width: 760px;
+        margin: 40px auto;
+        padding: 0 20px;
+        color: #1f2328;
+    }
+    h1 { font-size: 24px; }
+    h2 { font-size: 17px; margin-top: 28px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+    button.demo {
+        padding: 8px 14px;
+        border: 1px solid #d0d7de;
+        border-radius: 7px;
+        background: #f6f8fa;
+        cursor: pointer;
+        font-size: 14px;
+    }
+    button.demo:hover { background: #eef1f4; }
+    p.tall { height: 1200px; background: linear-gradient(#fafafa, #eee); padding: 12px; border-radius: 8px; }
+
+    /* Collapsible source code under each section */
+    details { margin: 2px 0 6px; }
+    summary { cursor: pointer; color: #2563eb; font-size: 13px; user-select: none; }
+    details pre {
+        background: #f6f8fa; border: 1px solid #e1e4e8; border-radius: 7px;
+        padding: 12px 14px; overflow: auto; font-size: 12px; line-height: 1.5;
+        margin: 6px 0 0;
+    }
+
+    /* Option B: bring-your-own box. Remove the modal body padding so the box
+       controls its own layout. */
+    .no-pad .hcg-modal-body { padding: 0; }
+    /* styling for the custom box (heading / content / footer) */
+    .my-box .box-head { padding: 14px 18px; border-bottom: 1px solid #e1e4e8; font-weight: 600; font-size: 16px; }
+    .my-box .box-body { padding: 18px; }
+    .my-box .box-foot { padding: 14px 18px; border-top: 1px solid #e1e4e8; display: flex; justify-content: flex-end; gap: 10px; }
+    .my-box .box-foot button { padding: 8px 16px; border-radius: 7px; border: 1px solid #d0d7de; background: #f6f8fa; cursor: pointer; font-weight: 600; }
+    .my-box .box-foot button.primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+
+    /* Custom open/close animations - pure CSS, no @keyframes, no JS.
+       The modal toggles .hcg-modal--visible on open/close, so each transition
+       runs in both directions: in on open, reversed out on close. */
+    .demo-anim, .demo-scale, .demo-fade {              /* overlay backdrop fade */
+        transition: opacity 0.4s ease;
+    }
+    /* slide (the original example) */
+    .demo-anim .hcg-modal-dialog {
+        opacity: 0;
+        transform: translateY(40px) scale(0.96);
+        transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.4s ease;
+    }
+    .demo-anim.hcg-modal--visible .hcg-modal-dialog { opacity: 1; transform: none; }
+
+    /* scale */
+    .demo-scale .hcg-modal-dialog {
+        opacity: 0;
+        transform: scale(0.85);
+        transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.4s ease;
+    }
+    .demo-scale.hcg-modal--visible .hcg-modal-dialog { opacity: 1; transform: none; }
+
+    /* fade */
+    .demo-fade .hcg-modal-dialog {
+        opacity: 0;
+        transition: opacity 0.45s ease;
+    }
+    .demo-fade.hcg-modal--visible .hcg-modal-dialog { opacity: 1; }
+
+    /* Demo-only: force these examples to animate even when the OS requests reduced
+       motion, so the effect is visible while testing. The library itself still
+       honors reduced motion for real users - this override is scoped to the demo. */
+    @media (prefers-reduced-motion: reduce) {
+        .demo-anim, .demo-scale, .demo-fade { transition: opacity 0.4s ease !important; }
+        .demo-anim .hcg-modal-dialog,
+        .demo-scale .hcg-modal-dialog {
+            transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.4s ease !important;
+        }
+        .demo-fade .hcg-modal-dialog { transition: opacity 0.45s ease !important; }
+    }
+</style>
+</head>
+<body>
+
+<h1>JavaScript Popup Modal - Live Demo</h1>
+<p>Interactive examples of <strong>hcg-modal</strong>, a small, dependency-free popup modal
+in vanilla JavaScript. Click the buttons below to try sizes, positions, custom width, scroll
+modes, animations, auto-close timers, layered stacking, and bring-your-own-box dialogs. Full
+documentation is available at
+<a href="https://www.html-code-generator.com/javascript/modal-popup-library">html-code-generator.com/javascript/modal-popup-library</a>.</p>
+
+<!-- Option B template: an existing box with its own heading / content / footer.
+     Hidden here; cloned and shown inside the modal on each open. -->
+<div id="myBoxTemplate" class="my-box" style="display:none">
+    <div class="box-head">My own box heading</div>
+    <div class="box-body">
+        <p>This whole box (heading, content and footer) is my own HTML, passed to the
+        modal via the <code>content</code> option with <code>showClose:false</code> and
+        <code>className:'no-pad'</code>.</p>
+        <p>The modal only supplies the backdrop, Esc / back-button close, scroll lock
+        and focus trap.</p>
+    </div>
+    <div class="box-foot">
+        <!-- .close is auto-wired by the modal - no JS needed -->
+        <button class="close" type="button">Cancel</button>
+        <!-- box-ok is wired manually in the demo script (custom close) -->
+        <button class="box-ok primary" type="button">OK</button>
+    </div>
+</div>
+
+<h2>Sizes</h2>
+<div class="row">
+    <button class="demo" data-size="small">Small</button>
+    <button class="demo" data-size="medium">Medium</button>
+    <button class="demo" data-size="large">Large</button>
+    <button class="demo" data-size="fullscreen">Fullscreen</button>
+</div>
+<details><summary>Show code</summary><pre><code>hcgModal({ size: 'small', content: '...' }).open();
+// size: 'small' | 'medium' | 'large' | 'fullscreen'</code></pre></details>
+
+<h2>Custom width</h2>
+<div class="row">
+    <button class="demo" data-width="600">600px (number)</button>
+    <button class="demo" data-width="70%">70% (string)</button>
+    <button class="demo" data-width="40rem">40rem</button>
+</div>
+<details><summary>Show code</summary><pre><code>hcgModal({ width: 600, content: '...' }).open();    // number -> px
+hcgModal({ width: '70%', content: '...' }).open();   // any CSS length</code></pre></details>
+
+<h2>Animated open &amp; close (CSS only)</h2>
+<p>Animation comes entirely from the <code>.demo-anim</code> CSS class (in this page's
+&lt;style&gt;) passed via the <code>className</code> option - the modal JS is untouched.
+It animates <strong>in</strong> on open and <strong>out</strong> on close.
+Requires a browser without <em>reduced motion</em> enabled.</p>
+<div class="row">
+    <button class="demo" id="anim-slide">Slide</button>
+    <button class="demo" id="anim-scale">Scale</button>
+    <button class="demo" id="anim-fade">Fade</button>
+</div>
+<details><summary>Show code</summary><pre><code>/* CSS - start state + .hcg-modal--visible end state */
+.demo-anim .hcg-modal-dialog {
+  opacity: 0; transform: translateY(40px) scale(.96);
+  transition: transform .4s, opacity .4s;
+}
+.demo-anim.hcg-modal--visible .hcg-modal-dialog { opacity: 1; transform: none; }
+
+/* JS - drive the animation purely via className */
+hcgModal({ content: '...', className: 'demo-anim' }).open();</code></pre></details>
+
+<h2>Built-in animations</h2>
+<p>Ship-with-the-library classes passed via <code>className</code> - no extra CSS needed.
+They use a spring easing curve and honor <em>reduced motion</em> (turn on OS animation
+effects to see them).</p>
+<div class="row">
+    <button class="demo" id="builtin-fade">fade</button>
+    <button class="demo" id="builtin-slide">slide</button>
+    <button class="demo" id="builtin-pop">pop</button>
+</div>
+<details><summary>Show code</summary><pre><code>hcgModal({ content: '...', className: 'hcg-modal--anim-fade'  }).open();
+hcgModal({ content: '...', className: 'hcg-modal--anim-slide' }).open();
+hcgModal({ content: '...', className: 'hcg-modal--anim-pop'   }).open();
+// slide direction follows `position` (top / center / bottom)</code></pre></details>
+
+<h2>Positions</h2>
+<div class="row">
+    <button class="demo" data-pos="center">Center</button>
+    <button class="demo" data-pos="top">Top</button>
+    <button class="demo" data-pos="bottom">Bottom</button>
+</div>
+<details><summary>Show code</summary><pre><code>hcgModal({ position: 'top', content: '...' }).open();
+// position: 'center' | 'top' | 'bottom'</code></pre></details>
+
+
+<h2>Promise result, beforeClose, timer, Enter-to-confirm</h2>
+<div class="row">
+    <button class="demo" id="promise-confirm">await confirm (promise)</button>
+    <button class="demo" id="before-close">beforeClose veto</button>
+    <button class="demo" id="timer-toast">auto-close timer + bar</button>
+    <button class="demo" id="enter-confirm">Enter-to-confirm</button>
+</div>
+<p id="promise-result" style="font-family:monospace"></p>
+<details><summary>Show code</summary><pre><code>// Promise result - await the clicked button's value
+const ok = await hcgModal({
+  title: 'Delete item?',
+  buttons: [
+    { text: 'Cancel', value: false },
+    { text: 'Delete', type: 'danger', value: true }
+  ]
+}).opened();                       // dismissing resolves undefined
+
+// beforeClose veto - return false (or a Promise) to cancel the close
+hcgModal({ beforeClose: (reason) =&gt; window.confirm('Close?') }).open();
+
+// auto-close timer + progress bar (pauses on hover)
+hcgModal({ content: 'Saved', timer: 3000, timerProgressBar: true }).open();
+
+// Enter triggers the primary button
+hcgModal({ confirmOnEnter: true, buttons: [
+  { text: 'No', value: 'no' },
+  { text: 'Yes', type: 'primary', value: 'yes' }
+]}).opened();</code></pre></details>
+
+<h2>Large content / scroll modes</h2>
+<div class="row">
+    <button class="demo" id="scroll-body">scrollBody: true (header/footer pinned)</button>
+    <button class="demo" id="scroll-page">scrollBody: false (whole dialog scrolls)</button>
+</div>
+<details><summary>Show code</summary><pre><code>hcgModal({ content: longHtml }).open();                       // default: body scrolls, header/footer pinned
+hcgModal({ scrollBody: false, content: longHtml }).open();   // whole dialog scrolls</code></pre></details>
+
+<h2>Close behaviors</h2>
+<div class="row">
+    <button class="demo" id="no-backdrop">No backdrop close</button>
+    <button class="demo" id="no-esc">No Esc close</button>
+    <button class="demo" id="no-x">No X button</button>
+</div>
+<details><summary>Show code</summary><pre><code>hcgModal({ closeOnBackdrop: false }).open();   // backdrop click won't close
+hcgModal({ closeOnEsc: false }).open();        // Escape won't close
+hcgModal({ showClose: false }).open();         // no X button</code></pre></details>
+
+<h2>Bring your own box (Option B)</h2>
+<p>Use an existing HTML box (heading + content + footer) as the modal, instead of the
+built-in <code>title</code> / <code>buttons</code> options.</p>
+<div class="row">
+    <button class="demo" id="open-own-box">Open my own box</button>
+</div>
+<details><summary>Show code</summary><pre><code>&lt;div id="myBox" style="display:none"&gt;
+  &lt;div class="box-head"&gt;Heading&lt;/div&gt;
+  &lt;div class="box-body"&gt;Content&lt;/div&gt;
+  &lt;button class="close"&gt;Cancel&lt;/button&gt;   &lt;!-- auto-wired --&gt;
+&lt;/div&gt;
+
+const box = document.getElementById('myBox').cloneNode(true);
+hcgModal({ box: box }).open();   // box = the whole dialog</code></pre></details>
+
+<h2>Glassmorphism theme</h2>
+<div class="row">
+    <button class="demo" id="glass">Open glass modal</button>
+</div>
+<details><summary>Show code</summary><pre><code>hcgModal({ content: '...', className: 'hcg-modal--glass' }).open();</code></pre></details>
+
+<h2>Close on back button</h2>
+<p>Opens with <code>closeOnBackButton: true</code>. Press the browser/mobile Back
+button (or swipe back) and the modal closes instead of navigating away. Closing it
+with the X or Esc cleans up the history entry.</p>
+<div class="row">
+    <button class="demo" id="back-button">Open (closeOnBackButton)</button>
+</div>
+<details><summary>Show code</summary><pre><code>hcgModal({ content: '...', closeOnBackButton: true }).open();</code></pre></details>
+
+<h2>Footer buttons + callbacks</h2>
+<div class="row">
+    <button class="demo" id="confirm">Confirm dialog</button>
+    <button class="demo" id="stacked">Open stacked modal</button>
+</div>
+<details><summary>Show code</summary><pre><code>hcgModal({
+  title: 'Delete item?',
+  content: '...',
+  buttons: [
+    { text: 'Cancel', type: 'secondary', onClick: m =&gt; m.close() },
+    { text: 'Delete', type: 'danger', onClick: m =&gt; { /* ... */ m.close(); } }
+  ]
+}).open();</code></pre></details>
+
+<h2>Layered stacking (A &rarr; B &rarr; C)</h2>
+<p>Each layer opens above the previous one. Press <code>Esc</code> (or use the close
+button) to dismiss them from the top down - C first, then B, then A.</p>
+<div class="row">
+    <button class="demo" id="layers">Open 3 stacked layers</button>
+</div>
+<details><summary>Show code</summary><pre><code>hcgModal({
+  title: 'Layer A',
+  buttons: [
+    { text: 'Open layer B', type: 'primary', onClick: () =&gt; {
+      hcgModal({ title: 'Layer B', content: '...' }).open();   // stacks on top
+    } },
+    { text: 'Close A', type: 'secondary', onClick: m =&gt; m.close() }
+  ]
+}).open();
+// Esc / back button close from the top down: C, then B, then A</code></pre></details>
+
+<p class="tall">Tall content to make the page scrollable.</p>
+
+<script src="hcg-modal.js"></script>
+<script>
+    var sampleBody =
+        '<p>This is the modal body. It accepts <strong>HTML</strong> strings, plain text, or an element.</p>' +
+        '<p>It also includes a <a href="#">focusable link</a> and an <input placeholder="text input"> to test the focus trap.</p>';
+
+    function basic(opts) {
+        var cfg = {
+            title: 'Example modal',
+            content: sampleBody,
+            buttons: [
+                { text: 'Cancel', type: 'secondary' },
+                { text: 'OK', type: 'primary', onClick: function (m) { m.close(); } }
+            ]
+        };
+        for (var k in opts) cfg[k] = opts[k];
+        hcgModal(cfg).open();
+    }
+
+    document.querySelectorAll('[data-size]').forEach(function (b) {
+        b.addEventListener('click', function () { basic({ size: b.dataset.size }); });
+    });
+    document.querySelectorAll('[data-width]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            var w = b.dataset.width;
+            // pass plain numbers as a number, everything else as a CSS string
+            basic({ title: 'Width: ' + w, width: /^\d+$/.test(w) ? Number(w) : w });
+        });
+    });
+    document.getElementById('anim-slide').addEventListener('click', function () {
+        basic({ title: 'Slide', content: sampleBody, className: 'demo-anim' });
+    });
+    document.getElementById('anim-scale').addEventListener('click', function () {
+        basic({ title: 'Scale', content: sampleBody, className: 'demo-scale' });
+    });
+    document.getElementById('anim-fade').addEventListener('click', function () {
+        basic({ title: 'Fade', content: sampleBody, className: 'demo-fade' });
+    });
+
+    // - Built-in animation classes shipped in hcg-modal.css.
+    document.getElementById('builtin-fade').addEventListener('click', function () {
+        basic({ title: 'hcg-modal--anim-fade', content: sampleBody, className: 'hcg-modal--anim-fade' });
+    });
+    document.getElementById('builtin-slide').addEventListener('click', function () {
+        basic({ title: 'hcg-modal--anim-slide', content: sampleBody, className: 'hcg-modal--anim-slide' });
+    });
+    document.getElementById('builtin-pop').addEventListener('click', function () {
+        basic({ title: 'hcg-modal--anim-pop', content: sampleBody, className: 'hcg-modal--anim-pop' });
+    });
+
+    document.querySelectorAll('[data-pos]').forEach(function (b) {
+        b.addEventListener('click', function () { basic({ position: b.dataset.pos }); });
+    });
+
+    function longBody() {
+        var html = '<p>Scroll down to reach the bottom and the footer buttons.</p>';
+        for (var i = 1; i <= 30; i++) {
+            html += '<p>Paragraph ' + i + ' - lorem ipsum dolor sit amet, consectetur ' +
+                    'adipiscing elit, sed do eiusmod tempor incididunt ut labore.</p>';
+        }
+        return html;
+    }
+    document.getElementById('scroll-body').addEventListener('click', function () {
+        basic({ title: 'scrollBody: true', content: longBody(), scrollBody: true });
+    });
+    document.getElementById('scroll-page').addEventListener('click', function () {
+        basic({ title: 'scrollBody: false', content: longBody(), scrollBody: false });
+    });
+
+    var resultEl = document.getElementById('promise-result');
+
+    document.getElementById('promise-confirm').addEventListener('click', async function () {
+        const ok = await hcgModal({
+            title: 'Delete item?',
+            content: '<p>This cannot be undone.</p>',
+            size: 'small',
+            buttons: [
+                { text: 'Cancel', value: false },
+                { text: 'Delete', type: 'danger', value: true }
+            ]
+        }).opened();
+        resultEl.textContent = 'await result: ' + JSON.stringify(ok);
+    });
+
+    document.getElementById('before-close').addEventListener('click', function () {
+        hcgModal({
+            title: 'beforeClose veto',
+            content: '<p>Closing asks for confirmation first.</p>',
+            beforeClose: function (reason) {
+                return window.confirm('Close the modal? (reason: ' + reason + ')');
+            }
+        }).open();
+    });
+
+    document.getElementById('timer-toast').addEventListener('click', function () {
+        hcgModal({
+            title: 'Saved',
+            content: '<p>This closes in 3 seconds (hover to pause).</p>',
+            timer: 3000,
+            timerProgressBar: true,
+            showClose: false
+        }).open();
+    });
+
+    document.getElementById('enter-confirm').addEventListener('click', async function () {
+        const v = await hcgModal({
+            title: 'Press Enter to confirm',
+            content: '<p>Hit Enter, or click a button.</p>',
+            confirmOnEnter: true,
+            buttons: [
+                { text: 'No', value: 'no' },
+                { text: 'Yes', type: 'primary', value: 'yes' }
+            ]
+        }).opened();
+        resultEl.textContent = 'Enter result: ' + JSON.stringify(v);
+    });
+
+    document.getElementById('no-backdrop').addEventListener('click', function () {
+        basic({ title: 'Backdrop click disabled', closeOnBackdrop: false });
+    });
+    document.getElementById('no-esc').addEventListener('click', function () {
+        basic({ title: 'Esc disabled', closeOnEsc: false });
+    });
+    document.getElementById('no-x').addEventListener('click', function () {
+        basic({ title: 'No close button', showClose: false });
+    });
+
+    document.getElementById('open-own-box').addEventListener('click', function () {
+        // - Clone the template so the original stays reusable (the modal moves
+        //   its content node into the body and removes it on close).
+        var box = document.getElementById('myBoxTemplate').cloneNode(true);
+        box.removeAttribute('id');
+
+        // - The box option uses the element as the whole dialog. No need for
+        //   showClose:false / no-pad - and a hidden (display:none) box is
+        //   revealed automatically.
+        var modal = hcgModal({ box: box });
+
+        // - The .close (Cancel) button is auto-wired by the modal. Here we wire
+        //   the OK button manually to show custom close still works alongside it.
+        box.querySelector('.box-ok').addEventListener('click', function () { modal.close(); });
+
+        modal.open();
+    });
+
+    document.getElementById('glass').addEventListener('click', function () {
+        basic({ title: 'Glassmorphism', content: sampleBody, className: 'hcg-modal--glass' });
+    });
+
+    document.getElementById('back-button').addEventListener('click', function () {
+        basic({
+            title: 'Close on back button',
+            content: '<p>Press the browser or mobile <strong>Back</strong> button now - ' +
+                     'this modal closes instead of leaving the page.</p>',
+            closeOnBackButton: true
+        });
+    });
+
+    document.getElementById('confirm').addEventListener('click', function () {
+        hcgModal({
+            title: 'Delete item?',
+            content: '<p>This action cannot be undone.</p>',
+            size: 'small',
+            buttons: [
+                { text: 'Cancel', type: 'secondary', onClick: function (m) { m.close(); } },
+                { text: 'Delete', type: 'danger', onClick: function (m) {
+                    alert('Deleted! (callback received the instance: ' + (m && typeof m.close === 'function') + ')');
+                    m.close();
+                } }
+            ]
+        }).open();
+    });
+
+    document.getElementById('stacked').addEventListener('click', function () {
+        hcgModal({
+            title: 'First modal',
+            content: '<p>Open another modal on top of this one.</p>',
+            buttons: [
+                { text: 'Open second', type: 'primary', onClick: function () {
+                    hcgModal({
+                        title: 'Second modal',
+                        content: '<p>Close me - the first should stay open and body scroll stays locked.</p>',
+                        size: 'small'
+                    }).open();
+                } },
+                { text: 'Close', type: 'secondary', onClick: function (m) { m.close(); } }
+            ]
+        }).open();
+    });
+
+    document.getElementById('layers').addEventListener('click', function () {
+        // - Open three layers, each sitting above the previous one.
+        hcgModal({
+            title: 'Layer A',
+            content: '<p>This is layer <strong>A</strong>, the bottom layer.</p>',
+            size: 'small',
+            buttons: [
+                { text: 'Open layer B', type: 'primary', onClick: function () {
+                    hcgModal({
+                        title: 'Layer B',
+                        content: '<p>Layer <strong>B</strong> sits above A.</p>',
+                        size: 'small',
+                        buttons: [
+                            { text: 'Open layer C', type: 'primary', onClick: function () {
+                                hcgModal({
+                                    title: 'Layer C',
+                                    content: '<p>Layer <strong>C</strong> is the top layer. ' +
+                                             'Esc or Close dismisses C first, then B, then A.</p>',
+                                    size: 'small',
+                                    buttons: [
+                                        { text: 'Close C', type: 'secondary', onClick: function (m) { m.close(); } }
+                                    ]
+                                }).open();
+                            } },
+                            { text: 'Close B', type: 'secondary', onClick: function (m) { m.close(); } }
+                        ]
+                    }).open();
+                } },
+                { text: 'Close A', type: 'secondary', onClick: function (m) { m.close(); } }
+            ]
+        }).open();
+    });
+</script>
+
+</body>
+</html>
